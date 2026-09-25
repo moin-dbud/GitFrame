@@ -16,16 +16,29 @@ interface ExternalContributionResponse {
   contributions?: ExternalContributionDay[];
 }
 
+interface GitHubSearchResponse {
+  total_count?: number;
+}
+
+function normalizeGithubUsername(rawUsername: string): string {
+  return rawUsername
+    .trim()
+    .replace(/^@+/, '')
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/^github\.com\//i, '')
+    .split('/')[0]
+    .trim();
+}
+
 export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMetrics> {
-  const username = rawUsername.trim().replace(/^@+/, '');
+  const username = normalizeGithubUsername(rawUsername);
   if (!username) {
     throw new Error('Please enter a valid GitHub username.');
   }
 
-  // 1. Fetch public profile from official GitHub REST API
   const userRes = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
     headers: {
-      Accept: 'application/vnd.github.v3+json',
+      Accept: 'application/vnd.github+json',
     },
   });
 
@@ -41,7 +54,6 @@ export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMet
 
   const userData = await userRes.json();
 
-  // 2. Fetch public repos to calculate stars
   let totalStars = 0;
   let contributedTo = userData.public_repos || 0;
 
@@ -49,7 +61,7 @@ export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMet
     const reposRes = await fetch(
       `https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=100&sort=pushed`,
       {
-        headers: { Accept: 'application/vnd.github.v3+json' },
+        headers: { Accept: 'application/vnd.github+json' },
       }
     );
 
@@ -57,15 +69,51 @@ export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMet
       const reposData: GitHubRepoResponse[] = await reposRes.json();
       if (Array.isArray(reposData)) {
         totalStars = reposData.reduce((sum, repo) => sum + (repo.stargazers_count || 0), 0);
+        contributedTo = reposData.filter((repo) => !repo.fork).length;
       }
     }
   } catch (err) {
-    console.warn('Could not calculate total stars:', err);
+    console.warn('Could not calculate GitHub stars and repository totals:', err);
   }
 
-  // 3. Attempt to fetch public contributions from public contribution endpoint
+  let mergedPRs = 0;
+  try {
+    const issuesRes = await fetch(
+      `https://api.github.com/search/issues?q=author:${encodeURIComponent(username)}+type:pr+is:merged&per_page=1`,
+      {
+        headers: { Accept: 'application/vnd.github+json' },
+      }
+    );
+
+    if (issuesRes.ok) {
+      const issuesData: GitHubSearchResponse = await issuesRes.json();
+      mergedPRs = issuesData.total_count || 0;
+    }
+  } catch (err) {
+    console.warn('Could not fetch merged pull request count:', err);
+  }
+
+  let totalCommits = 0;
+  try {
+    const commitsRes = await fetch(
+      `https://api.github.com/search/commits?q=author:${encodeURIComponent(username)}`,
+      {
+        headers: {
+          Accept: 'application/vnd.github.cloak-preview+json',
+        },
+      }
+    );
+
+    if (commitsRes.ok) {
+      const commitsData: GitHubSearchResponse = await commitsRes.json();
+      totalCommits = commitsData.total_count || 0;
+    }
+  } catch (err) {
+    console.warn('Could not fetch commit count:', err);
+  }
+
   let contributionData: GitHubContributionData | null = null;
-  let recentActivityLevels: number[] = [2, 2, 3, 2, 4, 3, 5, 2, 4, 6, 8, 12, 24]; // Fallback proportional heights
+  let recentActivityLevels: number[] = [];
   let totalContributions = 0;
   let currentStreak = 0;
   let longestStreak = 0;
@@ -77,47 +125,46 @@ export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMet
 
     if (contribRes.ok) {
       const contribJson: ExternalContributionResponse = await contribRes.json();
-      const days = contribJson.contributions || [];
+      const days = Array.isArray(contribJson.contributions) ? contribJson.contributions : [];
 
       if (days.length > 0) {
-        totalContributions = contribJson.total?.['lastYear'] ?? days.reduce((acc, d) => acc + d.count, 0);
+        const dailyCounts = days.map((day) => Number.isFinite(day.count) ? day.count : 0);
+        const totalFromSource = typeof contribJson.total?.all === 'number'
+          ? contribJson.total.all
+          : contribJson.total?.lastYear ?? dailyCounts.reduce((acc, count) => acc + count, 0);
 
-        // Calculate streaks
-        let cur = 0;
-        let maxStreak = 0;
+        totalContributions = Math.max(0, Number(totalFromSource) || 0);
+
         let runningStreak = 0;
-
-        // Days are in chronological order
+        let maxStreak = 0;
         for (let i = 0; i < days.length; i++) {
           if (days[i].count > 0) {
-            runningStreak++;
+            runningStreak += 1;
             maxStreak = Math.max(maxStreak, runningStreak);
           } else {
             runningStreak = 0;
           }
         }
 
-        // Current streak from the end
+        let current = 0;
         for (let i = days.length - 1; i >= 0; i--) {
           if (days[i].count > 0) {
-            cur++;
+            current += 1;
           } else if (i === days.length - 1) {
-            // Check if today hasn't happened yet, allow yesterday
             continue;
           } else {
             break;
           }
         }
 
-        currentStreak = cur;
+        currentStreak = current;
         longestStreak = maxStreak;
 
-        // Group into 52 weeks x 7 days
         const weeks: number[][] = [];
         let currentWeek: number[] = [];
 
         days.forEach((day, index) => {
-          currentWeek.push(day.level);
+          currentWeek.push(Number.isFinite(day.level) ? day.level : 0);
           if (currentWeek.length === 7 || index === days.length - 1) {
             while (currentWeek.length < 7) {
               currentWeek.push(0);
@@ -127,23 +174,21 @@ export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMet
           }
         });
 
-        // Keep last 52 weeks
-        const trimmedWeeks = weeks.slice(-52);
-
         contributionData = {
           totalContributions,
           currentStreak,
           longestStreak,
-          weeks: trimmedWeeks,
+          weeks: weeks.slice(-52),
         };
 
-        // Get recent activity heights (last 30 days)
-        const last30 = days.slice(-30);
-        recentActivityLevels = last30.map((d) => Math.min(24, Math.max(2, d.count * 3 + 2)));
+        recentActivityLevels = days.slice(-30).map((day) => {
+          const value = Number(day.count) || 0;
+          return Math.min(24, Math.max(2, value * 3 + 2));
+        });
       }
     }
   } catch (err) {
-    console.warn('Public contribution endpoint unavailable, using available profile stats:', err);
+    console.warn('Contribution calendar unavailable or could not be parsed:', err);
   }
 
   return {
@@ -154,8 +199,8 @@ export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMet
     followers: userData.followers || 0,
     publicRepos: userData.public_repos || 0,
     totalStars,
-    mergedPRs: Math.max(0, Math.round(userData.public_repos * 0.4)), // Estimated public PR count
-    totalCommits: totalContributions > 0 ? totalContributions : userData.public_repos * 15,
+    mergedPRs,
+    totalCommits,
     contributedTo,
     totalContributions,
     currentStreak,

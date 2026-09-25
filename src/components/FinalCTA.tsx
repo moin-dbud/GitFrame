@@ -42,7 +42,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({ onNavigateToBuilder }) => {
           </p>
 
           <a
-            href="#builder"
+            href="https://github.com/moin-dbud/GitFrame"
             onClick={handleStartBuilding}
             className="inline-flex items-center justify-center gap-2.5 px-8 py-4 text-sm sm:text-base font-semibold rounded-full bg-[#CCFF00] text-[#060709] shadow-[0_0_20px_rgba(204,255,0,0.25)] hover:shadow-[0_0_30px_rgba(204,255,0,0.4)] hover:bg-[#d8ff33] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CCFF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#060709] cursor-pointer"
           >

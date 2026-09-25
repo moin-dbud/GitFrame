@@ -13,8 +13,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateToBuilder }) => {
   };
 
   return (
-    <footer className="py-12 border-t border-white/[0.06] text-sm text-[#8E95A5]">
-      <div className="max-w-[1240px] mx-auto px-6">
+    <footer className="py-8 border-t border-white/[0.06] text-sm text-[#8E95A5]">
+      <div className="max-w-[1240px] mx-auto px-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 flex-wrap">
           <div className="flex items-center gap-2">
             <a className="flex items-center gap-2" href="/">
@@ -22,7 +22,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateToBuilder }) => {
               <strong className="text-[#EDEFF5] font-semibold">GitFrame</strong>
             </a>
             <span className="opacity-30">|</span>
-            <span>Made with ♥ by Moin</span>
+            <span>Made with ♥ by <a href="https://github.com/moin-dbud" target="_blank" rel="noopener noreferrer" className="hover:text-[#EDEFF5] transition-colors">@moin-dbud</a></span>
           </div>
 
           <ul className="flex items-center gap-6 list-none">
@@ -47,7 +47,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateToBuilder }) => {
             </li>
             <li>
               <a
-                href="https://github.com/moin-dbud"
+                href="https://github.com/moin-dbud/GitFrame"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-[#EDEFF5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CCFF00] rounded-sm"

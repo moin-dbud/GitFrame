@@ -1,11 +1,6 @@
 import React from 'react';
 import { Navbar } from '../components/Navbar';
 import { Hero } from '../components/Hero';
-import { ConceptSection } from '../components/ConceptSection';
-import { AutomationSection } from '../components/AutomationSection';
-import { ConfigSection } from '../components/ConfigSection';
-import { RepositorySection } from '../components/RepositorySection';
-import { SetupJourney } from '../components/SetupJourney';
 import { EditorialSection } from '../components/EditorialSection';
 import { FinalCTA } from '../components/FinalCTA';
 import { Footer } from '../components/Footer';
@@ -26,11 +21,6 @@ export const Home: React.FC<HomeProps> = ({ onNavigateToBuilder }) => {
       {/* Main Content Sections */}
       <main>
         <Hero onNavigateToBuilder={onNavigateToBuilder} />
-        <ConceptSection />
-        <AutomationSection />
-        <ConfigSection />
-        <RepositorySection />
-        <SetupJourney />
         <EditorialSection />
         <FinalCTA onNavigateToBuilder={onNavigateToBuilder} />
       </main>

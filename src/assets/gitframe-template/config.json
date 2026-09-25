@@ -1,0 +1,15 @@
+{
+"github_login": "github username",
+"display_name": "name",
+"tagline": "tagline",
+"tags": ["Developer", "Problem Solver", "Lifelong Learner"],
+"photo_url": "image url",
+"photo_path": "assets/photo.webp",
+"links": {
+"twitter": { "handle": "twitter username", "url": "twitter url" },
+"linkedin": { "handle": "linkedin username", "url": "linkedin url" },
+"website": { "label": "moinsheikh.in", "url": "https://www.moinsheikh.in" }
+},
+"output_svg_path": "bento.svg",
+"readme_path": "README.md"
+}

@@ -46,7 +46,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigateToBuilder }) => {
     >
       <nav
         aria-label="Main Navigation"
-        className="pointer-events-auto bg-[#0D0E12]/80 backdrop-blur-xl border border-white/10 rounded-full py-2 pl-5 pr-3 flex items-center justify-between w-full max-w-[640px] shadow-[0_20px_40px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.1)]"
+        className="pointer-events-auto bg-[#0D0E12]/80 backdrop-blur-xl border border-white/10 rounded-full py-4 pl-5 pr-3 flex items-center justify-between w-full max-w-[640px] shadow-[0_20px_40px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.1)]"
       >
         <a
           href="/"
@@ -79,7 +79,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigateToBuilder }) => {
           </li>
           <li>
             <a
-              href="https://github.com/moin-dbud"
+              href="https://github.com/moin-dbud/GitFrame"
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs sm:text-sm font-medium text-[#8E95A5] hover:text-[#EDEFF5] hover:bg-white/5 py-1.5 px-3 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CCFF00]"

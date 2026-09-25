@@ -26,11 +26,11 @@ export const EditorialSection: React.FC = () => {
           </h2>
 
           <p className="text-base sm:text-lg text-[#8E95A5] leading-relaxed mb-8 max-w-[620px]">
-            100% open source. Inspect the Python scripts, customize the SVG rendering template, or contribute features directly on GitHub.
+            Open source. Inspect the Python scripts, customize the SVG rendering template, or contribute features directly on GitHub.
           </p>
 
           <a
-            href="https://github.com/moin-dbud"
+            href="https://github.com/moin-dbud/GitFrame"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 text-sm font-semibold rounded-full bg-[#13151C] text-[#EDEFF5] border border-white/15 hover:bg-[#1A1D26] hover:border-white/25 hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CCFF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#060709]"

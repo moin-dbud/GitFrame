@@ -8,6 +8,7 @@ interface ProfileCardStatsProps {
 
 export const ProfileCardStats: React.FC<ProfileCardStatsProps> = ({ metrics }) => {
   const hasData = Boolean(metrics);
+  const hasContributionData = Boolean(metrics?.contributions && metrics.contributions.weeks.length > 0);
 
   const formatNumber = (num?: number) => {
     if (num === undefined || num === null) return '—';
@@ -18,12 +19,12 @@ export const ProfileCardStats: React.FC<ProfileCardStatsProps> = ({ metrics }) =
   const stars = metrics?.totalStars ?? 0;
   const starCountDisplay = hasData ? stars.toString() : '—';
   const contributedTo = hasData ? metrics!.contributedTo.toString() : '—';
-  const prs = hasData ? metrics!.mergedPRs.toString() : '—';
+  const prs = hasData && metrics!.mergedPRs > 0 ? metrics!.mergedPRs.toString() : '—';
   const followers = hasData ? metrics!.followers.toString() : '—';
-  const totalContributions = hasData ? formatNumber(metrics!.totalContributions) : '—';
-  const commits = hasData ? formatNumber(metrics!.totalCommits) : '—';
-  const longestStreak = hasData ? (metrics!.longestStreak > 0 ? `${metrics!.longestStreak}` : '0') : '—';
-  const currentStreak = hasData ? (metrics!.currentStreak > 0 ? `${metrics!.currentStreak}` : '0') : '—';
+  const totalContributions = hasContributionData ? formatNumber(metrics!.totalContributions) : '—';
+  const commits = hasData && metrics!.totalCommits > 0 ? formatNumber(metrics!.totalCommits) : '—';
+  const longestStreak = hasContributionData ? (metrics!.longestStreak > 0 ? `${metrics!.longestStreak}` : '0') : '—';
+  const currentStreak = hasContributionData ? (metrics!.currentStreak > 0 ? `${metrics!.currentStreak}` : '0') : '—';
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4">

@@ -2,20 +2,24 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X, Check, Download, Loader2, Sparkles, FolderArchive } from 'lucide-react';
 import { CelebrationAnimation } from './CelebrationAnimation';
-import { generateGitFrameZip } from '../../utils/generateGitFrameZip';
+import { generateGitFrameZip, getMissingProfileFields } from '../../utils/generateGitFrameZip';
+import type { GitFrameProfile } from '../../types/builder';
 
 interface GenerationSuccessModalProps {
   isOpen: boolean;
   onClose: () => void;
+  profile: GitFrameProfile;
 }
 
 export const GenerationSuccessModal: React.FC<GenerationSuccessModalProps> = ({
   isOpen,
   onClose,
+  profile,
 }) => {
   const shouldReduceMotion = useReducedMotion();
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   // Close modal on Escape key
   useEffect(() => {
@@ -29,14 +33,23 @@ export const GenerationSuccessModal: React.FC<GenerationSuccessModalProps> = ({
   }, [isOpen, onClose]);
 
   const handleDownload = async () => {
+    const missingFields = getMissingProfileFields(profile);
+    if (missingFields.length > 0) {
+      setDownloadError(`Please complete the required information: ${missingFields.join(', ')}`);
+      return;
+    }
+
     setIsDownloading(true);
+    setDownloadError(null);
     try {
-      await generateGitFrameZip();
+      await generateGitFrameZip(profile);
       setDownloadSuccess(true);
       setTimeout(() => {
         setDownloadSuccess(false);
       }, 3000);
     } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to generate ZIP archive.';
+      setDownloadError(message);
       console.error('Failed to generate ZIP archive:', err);
     } finally {
       setIsDownloading(false);
@@ -171,6 +184,12 @@ export const GenerationSuccessModal: React.FC<GenerationSuccessModalProps> = ({
                   </>
                 )}
               </button>
+
+              {downloadError && (
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                  {downloadError}
+                </div>
+              )}
 
               <div className="flex items-center justify-center gap-1.5 text-[11px] font-mono text-[#8E95A5] text-center pt-1">
                 <FolderArchive className="w-3.5 h-3.5 text-[#8E95A5]" />
