@@ -1,126 +1,161 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  --color-bg-base: #060709;
-  --color-surface-1: #0D0E12;
-  --color-surface-2: #13151C;
-  --color-surface-3: #1A1D26;
+  --color-bg-base: #F4F3EE;
+  --color-surface: #FFFFFF;
+  --color-surface-tinted: #EAE8E0;
+  --color-obsidian: #0E1015;
+  --color-obsidian-elevated: #151821;
 
-  --color-text-main: #EDEFF5;
-  --color-text-muted: #8E95A5;
-  --color-text-subtle: #575E6E;
+  --color-ink-primary: #0E1015;
+  --color-ink-secondary: #474C59;
+  --color-ink-muted: #545966;
 
-  --color-acid: #CCFF00;
-  --color-acid-glow: rgba(204, 255, 0, 0.25);
-  --color-acid-subtle: rgba(204, 255, 0, 0.08);
+  --color-ultramarine: #0044FF;
+  --color-ultramarine-hover: #0036CC;
+  --color-emerald-accent: #059669;
+  --color-vermilion: #E11D48;
 
-  --color-emerald-accent: #10B981;
-  --color-emerald-glow: rgba(16, 185, 129, 0.2);
-
-  --color-violet-accent: #8B5CF6;
-  --color-violet-glow: rgba(139, 92, 246, 0.25);
-
-  --color-border-light: rgba(255, 255, 255, 0.06);
-  --color-border-medium: rgba(255, 255, 255, 0.12);
-  --color-border-acid: rgba(204, 255, 0, 0.3);
+  --color-border-hairline: rgba(14, 16, 21, 0.10);
+  --color-border-strong: rgba(14, 16, 21, 0.22);
 }
 
 :root {
-  --bg-base: #060709;
-  --bg-surface-1: #0D0E12;
-  --bg-surface-2: #13151C;
-  --bg-surface-3: #1A1D26;
+  --bg-base: #F4F3EE;
+  --bg-surface: #FFFFFF;
+  --bg-tinted: #EAE8E0;
+  --bg-obsidian: #0E1015;
 
-  --text-main: #EDEFF5;
-  --text-muted: #8E95A5;
-  --text-subtle: #575E6E;
+  --ink-primary: #0E1015;
+  --ink-secondary: #474C59;
+  --ink-muted: #545966;
 
-  --accent-acid: #CCFF00;
-  --accent-acid-glow: rgba(204, 255, 0, 0.25);
-  --accent-acid-subtle: rgba(204, 255, 0, 0.08);
+  --accent-primary: #0044FF;
+  --accent-primary-hover: #0036CC;
+  --accent-emerald: #059669;
+  --accent-vermilion: #E11D48;
 
-  --accent-emerald: #10B981;
-  --accent-emerald-glow: rgba(16, 185, 129, 0.2);
-
-  --accent-violet: #8B5CF6;
-  --accent-violet-glow: rgba(139, 92, 246, 0.25);
-
-  --border-light: rgba(255, 255, 255, 0.06);
-  --border-medium: rgba(255, 255, 255, 0.12);
-  --border-acid: rgba(204, 255, 0, 0.3);
+  --border-hairline: rgba(14, 16, 21, 0.10);
+  --border-strong: rgba(14, 16, 21, 0.22);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Base resets & typography */
 html {
-  scroll-behavior: smooth;
+  /* scroll-behavior: smooth is intentionally removed — Lenis handles smooth
+     scrolling in JS (with GSAP integration) for superior control. Using both
+     causes double-smoothing artefacts. */
+  scroll-behavior: auto;
   background-color: var(--bg-base);
-  color: var(--text-main);
+  color: var(--ink-primary);
   font-family: var(--font-sans);
 }
 
-/* Grid background texture */
-.grid-bg {
-  position: absolute;
-  inset: 0;
-  background-image: 
-    linear-gradient(to right, rgba(255,255,255,0.02) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255,255,255,0.02) 1px, transparent 1px);
-  background-size: 48px 48px;
-  pointer-events: none;
-  z-index: 0;
+.font-display {
+  font-family: var(--font-display);
 }
 
-/* Pipeline Keyframes */
-@keyframes floatLayer1 {
-  0% { transform: translate3d(0, 0, 0) rotateX(4deg) rotateY(-6deg); }
-  100% { transform: translate3d(0, -14px, 15px) rotateX(2deg) rotateY(-3deg); }
+/* 4-column persistent architectural hairline grid overlay */
+.swiss-grid-lines {
+  background-image: linear-gradient(
+    to right,
+    rgba(14, 16, 21, 0.06) 1px,
+    transparent 1px
+  );
+  background-size: 25% 100%;
 }
 
-@keyframes floatLayer2 {
-  0% { transform: translate3d(0, 0, 20px) rotateX(-2deg) rotateY(4deg); }
-  100% { transform: translate3d(-10px, -18px, 35px) rotateX(-5deg) rotateY(7deg); }
+/* Studio dot matrix for dark Bento SVG framing */
+.studio-dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
-@keyframes floatLayer3 {
-  0% { transform: translate3d(0, 0, 0) rotateX(3deg) rotateY(-2deg); }
-  100% { transform: translate3d(8px, -12px, 10px) rotateX(6deg) rotateY(-4deg); }
+/* Lightweight panel reveal animation (replaces framer-motion on Home tabs) */
+@keyframes panelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-@keyframes dashFlow {
-  to { stroke-dashoffset: -120; }
+.panel-reveal {
+  animation: panelReveal 0.22s var(--ease-out-expo) both;
 }
 
-@keyframes loopRotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+/* Double-ring accessible focus indicator */
+.focus-ring {
+  outline: none;
+}
+.focus-ring:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
 }
 
-.animate-float-1 {
-  animation: floatLayer1 8s ease-in-out infinite alternate;
+/* Custom thin scrollbar */
+.thin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(14, 16, 21, 0.2);
+  border-radius: 9999px;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(14, 16, 21, 0.35);
 }
 
-.animate-float-2 {
-  animation: floatLayer2 9s ease-in-out infinite alternate;
+/* Brand loader SVG stroke draw */
+@keyframes frameDraw {
+  0% {
+    stroke-dashoffset: 180;
+    opacity: 0.45;
+  }
+  50% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -180;
+    opacity: 0.45;
+  }
 }
 
-.animate-float-3 {
-  animation: floatLayer3 7.5s ease-in-out infinite alternate;
+.animate-frame-draw {
+  stroke-dasharray: 180;
+  animation: frameDraw 1.8s ease-in-out infinite;
 }
 
-.animate-dash-flow {
-  stroke-dasharray: 6 6;
-  animation: dashFlow 20s linear infinite;
+/* Restrained dark-neutral skeleton shimmer for async media & telemetry */
+@keyframes skeletonShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
-.animate-loop-rotate {
-  animation: loopRotate 10s linear infinite;
-  transform-origin: center;
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.6s ease-in-out infinite;
 }
 
 /* Reduced motion preference */
@@ -131,11 +166,11 @@ html {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .animate-float-1,
-  .animate-float-2,
-  .animate-float-3,
-  .animate-dash-flow,
-  .animate-loop-rotate {
+  .animate-frame-draw {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .skeleton-shimmer {
     animation: none !important;
   }
 }

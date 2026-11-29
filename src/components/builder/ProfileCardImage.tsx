@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Image as ImageIcon } from 'lucide-react';
 
@@ -7,32 +7,48 @@ interface ProfileCardImageProps {
 }
 
 export const ProfileCardImage: React.FC<ProfileCardImageProps> = ({ imageUrl }) => {
-  const hasImage = Boolean(imageUrl?.trim());
+  const trimmedUrl = imageUrl?.trim() ?? '';
+  const hasImage = Boolean(trimmedUrl);
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const [erroredUrl, setErroredUrl] = useState<string | null>(null);
+
+  const isLoading = hasImage && loadedUrl !== trimmedUrl && erroredUrl !== trimmedUrl;
 
   return (
     <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-white/10 shadow-[0_15px_30px_rgba(0,0,0,0.5)] bg-[#0D0E12] aspect-square sm:aspect-auto h-full min-h-[200px] flex items-center justify-center">
       <AnimatePresence mode="wait">
         {hasImage ? (
           <motion.div
-            key={imageUrl}
+            key={trimmedUrl}
             initial={{ opacity: 0, scale: 1.05 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
             className="w-full h-full relative"
           >
+            {isLoading && (
+              <div
+                aria-label="Loading profile portrait"
+                className="absolute inset-0 z-10 bg-[#151821] skeleton-shimmer flex items-center justify-center"
+              >
+                <div className="w-12 h-12 rounded-2xl border border-white/10 bg-white/[0.04]" />
+              </div>
+            )}
             <img
-              src={imageUrl}
+              src={trimmedUrl}
               alt="Profile Avatar"
-              className="w-full h-full object-cover object-center"
+              className={`w-full h-full object-cover object-center transition-opacity duration-300 ${
+                isLoading ? 'opacity-0' : 'opacity-100'
+              }`}
+              onLoad={() => setLoadedUrl(trimmedUrl)}
               onError={(e) => {
-                // If invalid image URL, hide broken image
+                setErroredUrl(trimmedUrl);
                 (e.target as HTMLElement).style.display = 'none';
               }}
             />
-            <div 
-              className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" 
-              aria-hidden="true" 
+            <div
+              className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none"
+              aria-hidden="true"
             />
           </motion.div>
         ) : (

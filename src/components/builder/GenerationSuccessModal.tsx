@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { X, Check, Download, Loader2, Sparkles, FolderArchive } from 'lucide-react';
+import { X, Check, Download, Sparkles, FolderArchive } from 'lucide-react';
 import { CelebrationAnimation } from './CelebrationAnimation';
+import { GitFrameLoader } from '../ui/GitFrameLoader';
 import { generateGitFrameZip, getMissingProfileFields } from '../../utils/generateGitFrameZip';
 import type { GitFrameProfile } from '../../types/builder';
 
@@ -20,8 +21,21 @@ export const GenerationSuccessModal: React.FC<GenerationSuccessModalProps> = ({
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
 
-  // Close modal on Escape key
+  useEffect(() => {
+    if (isOpen) {
+      prevFocusRef.current = document.activeElement as HTMLElement | null;
+      requestAnimationFrame(() => {
+        closeBtnRef.current?.focus();
+      });
+    } else if (prevFocusRef.current) {
+      prevFocusRef.current.focus();
+      prevFocusRef.current = null;
+    }
+  }, [isOpen]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -46,11 +60,10 @@ export const GenerationSuccessModal: React.FC<GenerationSuccessModalProps> = ({
       setDownloadSuccess(true);
       setTimeout(() => {
         setDownloadSuccess(false);
-      }, 3000);
+      }, 3500);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to generate ZIP archive.';
       setDownloadError(message);
-      console.error('Failed to generate ZIP archive:', err);
     } finally {
       setIsDownloading(false);
     }
@@ -65,138 +78,119 @@ export const GenerationSuccessModal: React.FC<GenerationSuccessModalProps> = ({
           aria-labelledby="success-modal-title"
           className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
         >
-          {/* Backdrop Blur & Dim */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: shouldReduceMotion ? 0.01 : 0.22 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/75 backdrop-blur-md"
+            className="fixed inset-0 bg-[#0E1015]/70 backdrop-blur-sm"
             aria-hidden="true"
           />
 
-          {/* Celebration Particle Poppers */}
           <CelebrationAnimation />
 
-          {/* Modal Container */}
           <motion.div
             initial={{
               opacity: 0,
-              scale: shouldReduceMotion ? 1 : 0.95,
-              y: shouldReduceMotion ? 0 : 16,
+              scale: shouldReduceMotion ? 1 : 0.96,
+              y: shouldReduceMotion ? 0 : 12,
             }}
-            animate={{
-              opacity: 1,
-              scale: 1,
-              y: 0,
-            }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{
               opacity: 0,
-              scale: shouldReduceMotion ? 1 : 0.95,
-              y: shouldReduceMotion ? 0 : 16,
+              scale: shouldReduceMotion ? 1 : 0.96,
+              y: shouldReduceMotion ? 0 : 12,
             }}
-            transition={{
-              duration: 0.35,
-              ease: [0.16, 1, 0.3, 1],
-            }}
-            className="relative w-full max-w-[540px] bg-[#0D0E12] border border-white/15 rounded-3xl p-6 sm:p-8 shadow-[0_30px_70px_rgba(0,0,0,0.9),0_0_35px_rgba(204,255,0,0.12),inset_0_1px_0_rgba(255,255,255,0.1)] z-[105] overflow-hidden"
+            transition={{ duration: shouldReduceMotion ? 0.01 : 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="relative w-full max-w-[540px] bg-white border border-[#0E1015]/15 rounded-3xl p-6 sm:p-8 shadow-[0_32px_90px_rgba(14,16,21,0.3)] z-[105] overflow-hidden"
           >
-            {/* Top ambient highlight bar */}
-            <div
-              className="absolute top-0 left-1/2 -translate-x-1/2 w-[320px] h-[2px] bg-gradient-to-r from-transparent via-[#CCFF00] to-transparent pointer-events-none"
-              aria-hidden="true"
-            />
-
-            {/* Close Button */}
             <button
+              ref={closeBtnRef}
+              type="button"
               onClick={onClose}
               aria-label="Close Modal"
-              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-[#8E95A5] hover:text-[#EDEFF5] hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CCFF00] cursor-pointer"
+              className="absolute top-4 right-4 w-11 h-11 rounded-full bg-[#F4F3EE] border border-[#0E1015]/10 flex items-center justify-center text-[#474C59] hover:text-[#0E1015] hover:bg-[#EAE8E0] transition-colors focus-ring cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
-            {/* Celebratory Icon Badge */}
-            <div className="w-12 h-12 rounded-2xl bg-[#CCFF00]/15 border border-[#CCFF00]/40 flex items-center justify-center text-[#CCFF00] mb-5 shadow-[0_0_20px_rgba(204,255,0,0.25)]">
-              <Sparkles className="w-6 h-6 stroke-[2.2]" />
+            <div className="w-12 h-12 rounded-2xl bg-[#0044FF] text-white flex items-center justify-center mb-5 shadow-[0_12px_28px_rgba(0,68,255,0.28)]">
+              <Sparkles className="w-6 h-6" aria-hidden="true" />
             </div>
 
-            {/* Exact Required Title */}
             <h2
               id="success-modal-title"
-              className="text-2xl sm:text-3xl font-extrabold text-[#EDEFF5] tracking-tight leading-snug mb-5"
+              className="font-display text-2xl sm:text-3xl font-bold text-[#0E1015] tracking-tight leading-snug mb-5 pr-10"
             >
-              Your profile has been successfully created
+              Your GitFrame bundle is ready
             </h2>
 
-            {/* 3 Concise Information Points */}
-            <div className="flex flex-col gap-3 mb-8 bg-[#13151C] border border-white/5 rounded-2xl p-4 sm:p-5">
+            <div className="flex flex-col gap-3 mb-7 bg-[#F4F3EE] border border-[#0E1015]/10 rounded-2xl p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full bg-[#10B981]/20 text-[#10B981] flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                <div className="w-5 h-5 rounded-full bg-[#059669]/15 text-[#059669] flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
                 </div>
-                <p className="text-xs sm:text-sm text-[#EDEFF5] leading-relaxed">
-                  Your GitFrame profile configuration has been created.
+                <p className="text-xs sm:text-sm text-[#0E1015] leading-relaxed">
+                  <code className="font-mono text-xs font-semibold text-[#0044FF]">config.json</code> has been compiled from your profile settings.
                 </p>
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full bg-[#10B981]/20 text-[#10B981] flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                <div className="w-5 h-5 rounded-full bg-[#059669]/15 text-[#059669] flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
                 </div>
-                <p className="text-xs sm:text-sm text-[#EDEFF5] leading-relaxed">
-                  Your project files are ready to download.
+                <p className="text-xs sm:text-sm text-[#0E1015] leading-relaxed">
+                  Includes Python scripts (<code className="font-mono text-xs text-[#474C59]">fetch_stats.py</code>, <code className="font-mono text-xs text-[#474C59]">render_svg.py</code>) and GitHub Actions workflow.
                 </p>
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full bg-[#10B981]/20 text-[#10B981] flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                <div className="w-5 h-5 rounded-full bg-[#059669]/15 text-[#059669] flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
                 </div>
-                <p className="text-xs sm:text-sm text-[#EDEFF5] leading-relaxed">
-                  Download the ZIP and add it to your GitHub repository to continue setup.
+                <p className="text-xs sm:text-sm text-[#0E1015] leading-relaxed">
+                  Extract the ZIP into your <code className="font-mono text-xs text-[#474C59]">&lt;username&gt;/&lt;username&gt;</code> repo and enable workflow write permissions.
                 </p>
               </div>
             </div>
 
-            {/* Primary Action Button: Download ZIP */}
             <div className="flex flex-col gap-3">
               <button
+                type="button"
                 onClick={handleDownload}
                 disabled={isDownloading}
-                className="w-full py-4 px-6 rounded-2xl bg-[#CCFF00] text-[#060709] font-bold text-sm sm:text-base shadow-[0_0_25px_rgba(204,255,0,0.3)] hover:bg-[#d8ff33] hover:shadow-[0_0_35px_rgba(204,255,0,0.45)] hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CCFF00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0E12] disabled:opacity-60 disabled:pointer-events-none cursor-pointer"
+                className="w-full min-h-[52px] py-3.5 px-6 rounded-full bg-[#0044FF] text-white font-bold text-sm sm:text-base shadow-[0_14px_34px_rgba(0,68,255,0.3)] hover:bg-[#0036CC] hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2.5 focus-ring disabled:opacity-60 disabled:pointer-events-none cursor-pointer"
               >
                 {isDownloading ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>Preparing ZIP...</span>
-                  </>
+                  <GitFrameLoader variant="compact" label="Packaging ZIP..." className="text-white" />
                 ) : downloadSuccess ? (
                   <>
-                    <Check className="w-5 h-5 stroke-[2.5]" />
-                    <span>Downloaded ✓</span>
+                    <Check className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
+                    <span>Downloaded gitframe-profile.zip ✓</span>
                   </>
                 ) : (
                   <>
-                    <Download className="w-5 h-5 stroke-[2.5]" />
-                    <span>Download ZIP</span>
+                    <Download className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
+                    <span>Download gitframe-profile.zip</span>
                   </>
                 )}
               </button>
 
               {downloadError && (
-                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                <div
+                  role="alert"
+                  className="rounded-xl border border-[#E11D48]/30 bg-[#E11D48]/10 px-3.5 py-2.5 text-xs text-[#E11D48] font-medium"
+                >
                   {downloadError}
                 </div>
               )}
 
-              <div className="flex items-center justify-center gap-1.5 text-[11px] font-mono text-[#8E95A5] text-center pt-1">
-                <FolderArchive className="w-3.5 h-3.5 text-[#8E95A5]" />
-                <span>Archive contains README.md • Client-side ZIP</span>
+              <div className="flex items-center justify-center gap-1.5 text-[11px] font-mono text-[#474C59] text-center pt-1">
+                <FolderArchive className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Client-side JSZip archive • Zero data sent to external servers</span>
               </div>
             </div>
-
           </motion.div>
         </div>
       )}

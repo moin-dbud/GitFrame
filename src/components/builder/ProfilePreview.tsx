@@ -14,6 +14,8 @@ interface ProfilePreviewProps {
 }
 
 export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
+  const isFetchingMetrics = profile.githubFetchStatus === 'loading';
+
   return (
     <div className="w-full max-w-[820px] mx-auto bg-[#060709] border border-white/10 rounded-3xl p-4 sm:p-6 sm:p-7 shadow-[0_25px_60px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col gap-3.5 sm:gap-4 select-none">
       
@@ -43,10 +45,13 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
       <ProfileCardUsername username={profile.githubUsername} />
 
       {/* Row 4: Stats Grid */}
-      <ProfileCardStats metrics={profile.githubMetrics} />
+      <ProfileCardStats metrics={profile.githubMetrics} isLoading={isFetchingMetrics} />
 
       {/* Row 5: Contribution Graph */}
-      <ProfileCardContributionGraph contributions={profile.githubMetrics?.contributions} />
+      <ProfileCardContributionGraph
+        contributions={profile.githubMetrics?.contributions}
+        isLoading={isFetchingMetrics}
+      />
 
     </div>
   );

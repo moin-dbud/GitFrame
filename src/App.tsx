@@ -1,28 +1,63 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, Suspense, lazy } from 'react';
 import { Home } from './pages/Home';
-import { Builder } from './pages/Builder';
+import { GitFrameLoader } from './components/ui/GitFrameLoader';
+import { IntroLoader, INTRO_STORAGE_KEY } from './components/ui/IntroLoader';
+import { useLenis } from './hooks/useLenis';
+import type { AppRoute } from './components/Navbar';
+
+const Builder = lazy(() =>
+  import('./pages/Builder').then((m) => ({ default: m.Builder }))
+);
+const Docs = lazy(() =>
+  import('./pages/Docs').then((m) => ({ default: m.Docs }))
+);
+const NotFound = lazy(() =>
+  import('./pages/NotFound').then((m) => ({ default: m.NotFound }))
+);
+
+function resolveRouteFromLocation(): AppRoute {
+  if (typeof window === 'undefined') return 'home';
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  const hash = window.location.hash;
+
+  if (hash === '#builder' || path === '/builder') return 'builder';
+  if (hash === '#docs' || path === '/docs') return 'docs';
+  if (path === '/' || path === '/index.html') return 'home';
+  return 'not-found';
+}
+
+function shouldPlayIntroOnMount(initialRoute: AppRoute): boolean {
+  if (typeof window === 'undefined' || initialRoute !== 'home') return false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    try {
+      sessionStorage.setItem(INTRO_STORAGE_KEY, 'true');
+    } catch {
+      // Ignore storage errors
+    }
+    return false;
+  }
+  try {
+    return sessionStorage.getItem(INTRO_STORAGE_KEY) !== 'true';
+  } catch {
+    return false;
+  }
+}
 
 export function App() {
-  const [currentPage, setCurrentPage] = useState<'home' | 'builder'>(() => {
-    if (typeof window !== 'undefined') {
-      const path = window.location.pathname;
-      const hash = window.location.hash;
-      if (path === '/builder' || hash === '#builder') {
-        return 'builder';
-      }
-    }
-    return 'home';
-  });
+  const [currentRoute, setCurrentRoute] = useState<AppRoute>(resolveRouteFromLocation);
+  const [showIntro, setShowIntro] = useState<boolean>(() =>
+    shouldPlayIntroOnMount(resolveRouteFromLocation())
+  );
+
+  const lenisRef = useLenis();
+
+  const handleIntroComplete = useCallback(() => {
+    setShowIntro(false);
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
-      const path = window.location.pathname;
-      const hash = window.location.hash;
-      if (path === '/builder' || hash === '#builder') {
-        setCurrentPage('builder');
-      } else {
-        setCurrentPage('home');
-      }
+      setCurrentRoute(resolveRouteFromLocation());
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -33,23 +68,53 @@ export function App() {
     };
   }, []);
 
-  const navigateToBuilder = () => {
-    setCurrentPage('builder');
-    window.history.pushState(null, '', '#builder');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+  const navigate = (route: 'home' | 'builder' | 'docs') => {
+    setCurrentRoute(route);
+    if (route === 'home') {
+      window.history.pushState(null, '', '/');
+    } else if (route === 'builder') {
+      window.history.pushState(null, '', '#builder');
+    } else if (route === 'docs') {
+      window.history.pushState(null, '', '#docs');
+    }
+    // Use Lenis for instant scroll-to-top if available; fallback to native
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   };
 
-  const navigateToHome = () => {
-    setCurrentPage('home');
-    window.history.pushState(null, '', window.location.pathname);
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  };
-
-  if (currentPage === 'builder') {
-    return <Builder onNavigateHome={navigateToHome} />;
+  if (currentRoute === 'builder') {
+    return (
+      <Suspense fallback={<GitFrameLoader variant="fullscreen" label="Loading Builder..." />}>
+        <Builder onNavigateHome={() => navigate('home')} onNavigate={navigate} />
+      </Suspense>
+    );
   }
 
-  return <Home onNavigateToBuilder={navigateToBuilder} />;
+  if (currentRoute === 'docs') {
+    return (
+      <Suspense fallback={<GitFrameLoader variant="fullscreen" label="Loading Documentation..." />}>
+        <Docs onNavigate={navigate} />
+      </Suspense>
+    );
+  }
+
+  if (currentRoute === 'not-found') {
+    return (
+      <Suspense fallback={<GitFrameLoader variant="fullscreen" label="Resolving Route..." />}>
+        <NotFound onNavigate={navigate} />
+      </Suspense>
+    );
+  }
+
+  return (
+    <>
+      {showIntro && <IntroLoader onComplete={handleIntroComplete} />}
+      <Home onNavigate={navigate} introComplete={!showIntro} />
+    </>
+  );
 }
 
 export default App;

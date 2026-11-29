@@ -4,9 +4,10 @@ import type { GitHubMetrics } from '../../types/github';
 
 interface ProfileCardStatsProps {
   metrics?: GitHubMetrics | null;
+  isLoading?: boolean;
 }
 
-export const ProfileCardStats: React.FC<ProfileCardStatsProps> = ({ metrics }) => {
+export const ProfileCardStats: React.FC<ProfileCardStatsProps> = ({ metrics, isLoading = false }) => {
   const hasData = Boolean(metrics);
   const hasContributionData = Boolean(metrics?.contributions && metrics.contributions.weeks.length > 0);
 
@@ -45,9 +46,13 @@ export const ProfileCardStats: React.FC<ProfileCardStatsProps> = ({ metrics }) =
             <Star className={`w-3.5 h-3.5 ${stars >= 500 ? 'fill-amber-400 text-amber-400' : 'text-white/20'}`} />
           </div>
 
-          <div className={`text-3xl sm:text-4xl font-black tracking-tight ${hasData ? 'text-amber-400' : 'text-amber-400/50'}`}>
-            {starCountDisplay}
-          </div>
+          {isLoading ? (
+            <div className="h-9 w-20 rounded-lg bg-white/10 skeleton-shimmer" aria-hidden="true" />
+          ) : (
+            <div className={`text-3xl sm:text-4xl font-black tracking-tight ${hasData ? 'text-amber-400' : 'text-amber-400/50'}`}>
+              {starCountDisplay}
+            </div>
+          )}
         </div>
 
         <div className="pt-4 border-t border-white/10 mt-4">
@@ -55,9 +60,13 @@ export const ProfileCardStats: React.FC<ProfileCardStatsProps> = ({ metrics }) =
             <Users className="w-3.5 h-3.5" />
             <span className="text-[11px] font-semibold text-sky-200">Contributed To</span>
           </div>
-          <div className={`text-2xl font-black tracking-tight ${hasData ? 'text-sky-400' : 'text-sky-400/50'}`}>
-            {contributedTo}
-          </div>
+          {isLoading ? (
+            <div className="h-7 w-14 rounded-lg bg-white/10 skeleton-shimmer my-0.5" aria-hidden="true" />
+          ) : (
+            <div className={`text-2xl font-black tracking-tight ${hasData ? 'text-sky-400' : 'text-sky-400/50'}`}>
+              {contributedTo}
+            </div>
+          )}
           <div className="text-[11px] text-slate-400 font-mono">Repositories</div>
         </div>
       </div>

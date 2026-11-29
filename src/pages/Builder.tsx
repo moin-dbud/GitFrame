@@ -1,15 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import { AlertCircle, Check, Loader2, Sparkles } from 'lucide-react';
+import { AlertCircle, Check, Download, RotateCcw } from 'lucide-react';
+import { Navbar } from '../components/Navbar';
+import { Footer } from '../components/Footer';
 import { PreviewCanvas } from '../components/builder/PreviewCanvas';
 import { GenerationSuccessModal } from '../components/builder/GenerationSuccessModal';
+import { GitFrameLoader } from '../components/ui/GitFrameLoader';
 import { fetchGitHubMetrics } from '../services/github/githubService';
 import { getMissingProfileFields } from '../utils/generateGitFrameZip';
 import type { BuilderStepId, StepConfig, GitFrameProfile } from '../types/builder';
-import { Footer } from '../components/Footer';
 
 interface BuilderPageProps {
   onNavigateHome: () => void;
+  onNavigate?: (route: 'home' | 'builder' | 'docs') => void;
 }
 
 const fields: StepConfig[] = [
@@ -17,23 +19,23 @@ const fields: StepConfig[] = [
     id: 'fullName',
     stepNumber: 1,
     question: "What's your full name?",
-    subtitle: 'This will be displayed as the main headline on your greeting card.',
-    placeholder: 'Enter your full name (e.g. Moin Sheikh)',
+    subtitle: 'Displayed as the primary headline on your greeting tile.',
+    placeholder: 'e.g. Moin Sheikh',
   },
   {
     id: 'githubUsername',
     stepNumber: 2,
     question: "What's your GitHub username?",
-    subtitle: "We'll automatically fetch your stars, repositories, commits, and contribution heatmap.",
-    placeholder: 'Enter your GitHub handle (e.g. moin-dbud)',
+    subtitle: 'Fetches public stars, repos, PRs, commits, and contribution heatmap.',
+    placeholder: 'e.g. moin-dbud',
     inputPrefix: '@',
-    helpText: 'Metrics are safely retrieved using official public endpoints. No token required.',
+    helpText: 'Fetched directly from public GitHub endpoints. No token required.',
   },
   {
     id: 'twitterUsername',
     stepNumber: 3,
     question: "What's your X username?",
-    subtitle: 'Enter your handle/username on X (formerly Twitter).',
+    subtitle: 'Handle shown on your X social tile.',
     placeholder: 'e.g. Moin_Sheikh09',
     inputPrefix: '@',
   },
@@ -41,7 +43,7 @@ const fields: StepConfig[] = [
     id: 'linkedinUsername',
     stepNumber: 4,
     question: "What's your LinkedIn username?",
-    subtitle: 'Enter your personal LinkedIn handle or slug.',
+    subtitle: 'Personal LinkedIn slug.',
     placeholder: 'e.g. moin-sheikh',
     inputPrefix: 'in/',
   },
@@ -49,7 +51,7 @@ const fields: StepConfig[] = [
     id: 'websiteUrl',
     stepNumber: 5,
     question: "What's your website?",
-    subtitle: 'Enter your personal portfolio, blog, or project website URL.',
+    subtitle: 'Personal portfolio, blog, or project URL.',
     placeholder: 'https://moinsheikh.in',
     inputType: 'url',
   },
@@ -57,29 +59,29 @@ const fields: StepConfig[] = [
     id: 'imageUrl',
     stepNumber: 6,
     question: 'Profile image URL',
-    subtitle: 'Provide a direct public image URL (JPEG/PNG/WebP) for your portrait photo card.',
+    subtitle: 'Direct public image URL (JPEG/PNG/WebP) for your portrait tile.',
     placeholder: 'https://example.com/avatar.jpg',
     inputType: 'url',
-    helpText: 'Leave empty or paste an image link. Preview animates smoothly when loaded.',
+    helpText: 'Actions embeds this as base64 at build time, with assets/photo.webp fallback.',
   },
 ];
 
-export const Builder: React.FC<BuilderPageProps> = (_props) => {
-  const shouldReduceMotion = useReducedMotion();
+const INITIAL_PROFILE: GitFrameProfile = {
+  fullName: '',
+  githubUsername: '',
+  twitterUsername: '',
+  linkedinUsername: '',
+  websiteUrl: '',
+  imageUrl: '',
+  githubMetrics: null,
+  githubFetchStatus: 'idle',
+  githubFetchError: null,
+};
+
+export const Builder: React.FC<BuilderPageProps> = ({ onNavigate }) => {
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<BuilderStepId, string>>>({});
-
-  const [profile, setProfile] = useState<GitFrameProfile>({
-    fullName: '',
-    githubUsername: '',
-    twitterUsername: '',
-    linkedinUsername: '',
-    websiteUrl: '',
-    imageUrl: '',
-    githubMetrics: null,
-    githubFetchStatus: 'idle',
-    githubFetchError: null,
-  });
+  const [profile, setProfile] = useState<GitFrameProfile>(INITIAL_PROFILE);
 
   const completedFields = useMemo(
     () =>
@@ -92,6 +94,7 @@ export const Builder: React.FC<BuilderPageProps> = (_props) => {
   );
 
   const completedCount = Object.values(completedFields).filter(Boolean).length;
+  const progressPercent = Math.round((completedCount / fields.length) * 100);
 
   const validateField = (fieldId: BuilderStepId, value: string) => {
     const trimmed = value.trim();
@@ -103,7 +106,11 @@ export const Builder: React.FC<BuilderPageProps> = (_props) => {
 
     if (fieldId === 'websiteUrl') {
       try {
-        const url = new URL(trimmed.startsWith('http://') || trimmed.startsWith('https://') ? trimmed : `https://${trimmed}`);
+        const url = new URL(
+          trimmed.startsWith('http://') || trimmed.startsWith('https://')
+            ? trimmed
+            : `https://${trimmed}`
+        );
         if (!url.protocol.startsWith('http')) {
           throw new Error('Invalid protocol');
         }
@@ -132,14 +139,8 @@ export const Builder: React.FC<BuilderPageProps> = (_props) => {
   const handleFieldChange = async (fieldId: BuilderStepId, rawValue: string) => {
     const value = fieldId === 'githubUsername' ? rawValue.trim().replace(/^@+/, '') : rawValue;
 
-    if (fieldId !== 'githubUsername' && fieldId !== 'fullName') {
+    if (fieldId !== 'githubUsername') {
       setProfile((prev) => ({ ...prev, [fieldId]: value }));
-      validateField(fieldId, value);
-      return;
-    }
-
-    if (fieldId === 'fullName') {
-      setProfile((prev) => ({ ...prev, fullName: value }));
       validateField(fieldId, value);
       return;
     }
@@ -172,17 +173,24 @@ export const Builder: React.FC<BuilderPageProps> = (_props) => {
         githubFetchError: null,
       }));
       setFieldErrors((prev) => ({ ...prev, githubUsername: undefined }));
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : 'Could not fetch GitHub profile data.';
       setProfile((prev) => ({
         ...prev,
         githubFetchStatus: 'error',
-        githubFetchError: error?.message || 'Could not fetch GitHub profile data.',
+        githubFetchError: message,
       }));
-      setFieldErrors((prev) => ({ ...prev, githubUsername: error?.message || 'Could not fetch GitHub profile data.' }));
+      setFieldErrors((prev) => ({ ...prev, githubUsername: message }));
     }
   };
 
-  const handleGenerateBento = () => {
+  const handleReset = () => {
+    setProfile(INITIAL_PROFILE);
+    setFieldErrors({});
+  };
+
+  const handleGenerate = () => {
     const missingFields = getMissingProfileFields(profile);
     if (missingFields.length > 0) {
       const fieldLabelToId: Partial<Record<string, BuilderStepId>> = {
@@ -209,207 +217,195 @@ export const Builder: React.FC<BuilderPageProps> = (_props) => {
     setIsSuccessModalOpen(true);
   };
 
-  const handleCloseModal = () => {
-    setIsSuccessModalOpen(false);
-  };
-
   return (
-    <>
-      <motion.main
-        initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: shouldReduceMotion ? 0.01 : 0.35, ease: [0.16, 1, 0.3, 1] }}
-        className="min-h-screen bg-[#060709] text-[#EDEFF5] selection:bg-[#CCFF00] selection:text-black"
-      >
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 lg:py-14">
-          <div className="grid-bg opacity-60" aria-hidden="true" />
+    <div className="min-h-screen flex flex-col bg-[#F4F3EE] text-[#0E1015] relative overflow-x-hidden">
+      <Navbar currentRoute="builder" onNavigate={onNavigate} />
 
-          <div className="relative z-10 space-y-8 sm:space-y-10">
-            <header className="space-y-4">
-              <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#CCFF00]">
-                <span className="inline-block h-2 w-2 rounded-full bg-[#CCFF00] shadow-[0_0_12px_rgba(204,255,0,0.8)]" />
-                <span>GitFrame Builder</span>
+      <main id="main-content" className="flex-1 relative z-10 max-w-[1380px] w-full mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-8">
+        <div className="swiss-grid-lines absolute inset-y-0 inset-x-4 sm:inset-x-8 pointer-events-none" aria-hidden="true" />
+
+        {/* Studio Header — 4-col Swiss Editorial Pattern */}
+        <header className="relative z-10 grid grid-cols-1 lg:grid-cols-4 gap-8 items-end pb-8 border-b border-[#0E1015]/12">
+          <div className="lg:col-span-3">
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#0044FF] mb-3">
+              <span className="w-2 h-2 rounded-full bg-[#0044FF]" aria-hidden="true" />
+              <span>GitFrame Studio // Builder</span>
+            </div>
+            <h1 className="font-display font-bold uppercase tracking-[-0.04em] leading-[0.92] text-[clamp(2.4rem,6vw,5.25rem)] text-[#0E1015]">
+              Configure your{' '}
+              <span className="text-[#0044FF]">GitFrame.</span>
+            </h1>
+            <p className="mt-3 text-sm sm:text-base text-[#474C59] max-w-2xl">
+              Enter your profile details to preview live GitHub telemetry and export your self-hosted bundle.
+            </p>
+          </div>
+
+          <div className="lg:col-span-1 flex flex-col justify-end gap-3 lg:pl-6 lg:border-l lg:border-[#0E1015]/10">
+            <div className="flex items-center justify-between gap-3">
+              <div className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0E1015] tabular-nums">
+                {completedCount}/{fields.length}
               </div>
-
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.04em] text-[#EDEFF5]">
-                    Configure your GitFrame
-                  </h1>
-                  <p className="mt-2 text-sm sm:text-base text-[#8E95A5]">
-                    Tell us about yourself. We&apos;ll handle the rest.
-                  </p>
-                </div>
-
-                <div className="inline-flex items-center justify-center rounded-full border border-white/10 bg-[#0D0E12] px-3 py-1.5 text-[11px] font-mono text-[#EDEFF5]">
-                  <span>{completedCount} / {fields.length} completed</span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-2 text-[11px] font-mono text-[#8E95A5]">
-                {fields.map((field) => {
-                  const isComplete = Boolean(completedFields[field.id]);
-                  return (
-                    <span
-                      key={field.id}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${
-                        isComplete
-                          ? 'border-[#CCFF00]/25 bg-[#CCFF00]/5 text-[#CCFF00]'
-                          : 'border-white/10 bg-[#0D0E12] text-[#8E95A5]'
-                      }`}
-                    >
-                      <span>{isComplete ? '✓' : '○'}</span>
-                      <span>{field.question.replace(/\?$/, '').replace(/What.s your /i, '')}</span>
-                    </span>
-                  );
-                })}
-              </div>
-            </header>
-
-            <section className="rounded-[28px] border border-white/10 bg-[#0D0E12]/40 p-4 sm:p-6 lg:p-8 shadow-[0_30px_70px_rgba(0,0,0,0.45)] backdrop-blur-sm">
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-                {fields.map((field) => {
-                  const isComplete = Boolean(completedFields[field.id]);
-                  const error = fieldErrors[field.id as BuilderStepId];
-                  const shouldShowGitHubStatus = field.id === 'githubUsername';
-                  const isGitHubLoading = shouldShowGitHubStatus && profile.githubFetchStatus === 'loading';
-                  const isGitHubSuccess = shouldShowGitHubStatus && profile.githubFetchStatus === 'success';
-                  const isGitHubError = shouldShowGitHubStatus && profile.githubFetchStatus === 'error';
-
-                  return (
-                    <motion.div
-                      key={field.id}
-                      initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: shouldReduceMotion ? 0.01 : 0.22, delay: 0.04 }}
-                      className="relative flex flex-col gap-3"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <label className="block text-sm sm:text-base font-medium text-[#EDEFF5]">
-                          {field.question}
-                        </label>
-
-                        <span
-                          className={`inline-flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-bold ${
-                            isComplete
-                              ? 'border-[#CCFF00]/30 bg-[#CCFF00]/10 text-[#CCFF00]'
-                              : 'border-white/10 bg-[#0B0D12] text-[#8E95A5]'
-                          }`}
-                          aria-label={isComplete ? 'Completed' : 'Not complete'}
-                        >
-                          {isComplete ? '✓' : '○'}
-                        </span>
-                      </div>
-
-                      <div className="relative">
-                        {field.inputPrefix && (
-                          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-mono text-sm text-[#8E95A5]">
-                            {field.inputPrefix}
-                          </span>
-                        )}
-
-                        <input
-                          type={field.inputType === 'url' ? 'url' : 'text'}
-                          value={profile[field.id as keyof GitFrameProfile] as string}
-                          onChange={(event) => {
-                            void handleFieldChange(field.id, event.target.value);
-                          }}
-                          placeholder={field.placeholder}
-                          className={`w-full rounded-xl border bg-[#11151C]/80 px-4 py-3.5 text-sm sm:text-base text-[#EDEFF5] placeholder:text-[#575E6E] outline-none transition-all duration-200 ${
-                            field.inputPrefix ? 'pl-10' : ''
-                          } ${
-                            error
-                              ? 'border-rose-500/50 focus:border-rose-500'
-                              : 'border-white/10 focus:border-[#CCFF00] focus:ring-2 focus:ring-[#CCFF00]/25'
-                          }`}
-                        />
-                      </div>
-
-                      {error && (
-                        <div className="flex items-center gap-1.5 text-xs text-rose-300">
-                          <AlertCircle className="h-3.5 w-3.5" />
-                          <span>{error}</span>
-                        </div>
-                      )}
-
-                      {shouldShowGitHubStatus && (
-                        <div className="space-y-2">
-                          {isGitHubLoading && (
-                            <div className="flex items-center gap-2 rounded-xl border border-[#CCFF00]/25 bg-[#CCFF00]/5 px-3 py-2 text-[11px] font-mono text-[#CCFF00]">
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              <span>Fetching GitHub profile data...</span>
-                            </div>
-                          )}
-
-                          {isGitHubSuccess && (
-                            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3 py-2 text-[11px] font-mono text-emerald-300">
-                              <Check className="h-3.5 w-3.5" />
-                              <span>
-                                GitHub profile loaded ({profile.githubMetrics?.publicRepos ?? 0} repos, {profile.githubMetrics?.totalStars ?? 0} stars)
-                              </span>
-                            </div>
-                          )}
-
-                          {isGitHubError && (
-                            <div className="rounded-xl border border-rose-500/25 bg-rose-500/5 px-3 py-2 text-[11px] font-mono text-rose-300">
-                              <span>{profile.githubFetchError || 'Failed to fetch GitHub profile data.'}</span>
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {field.helpText && !error && (
-                        <p className="text-[11px] text-[#8E95A5]">{field.helpText}</p>
-                      )}
-                    </motion.div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-8 flex items-center justify-between gap-4 rounded-2xl border border-dashed border-white/10 bg-[#0B0D12] px-4 py-3 text-[11px] text-[#8E95A5]">
-                <span>More customization options coming soon.</span>
-                <Sparkles className="h-3.5 w-3.5 text-[#CCFF00]" />
-              </div>
-            </section>
-
-            <section className="rounded-[28px] border border-white/10 bg-[#0D0E12]/80 p-4 sm:p-6 lg:p-8 shadow-[0_30px_70px_rgba(0,0,0,0.45)] backdrop-blur-sm">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#CCFF00]">
-                    Live Preview
-                  </p>
-                  <h2 className="mt-2 text-2xl font-bold tracking-[-0.04em] text-[#EDEFF5]">
-                    Your profile will look like this.
-                  </h2>
-                </div>
-
-                <div className="rounded-full border border-white/10 bg-[#0B0D12] px-2.5 py-1 text-[11px] font-mono text-[#8E95A5]">
-                  {profile.githubFetchStatus === 'loading' ? 'Syncing GitHub...' : 'Live'}
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-[#060709] p-2 sm:p-3">
-                <PreviewCanvas profile={profile} />
-              </div>
-            </section>
-
-            <div className="flex justify-center pt-2">
-              <button
-                type="button"
-                onClick={handleGenerateBento}
-                className="inline-flex items-center justify-center rounded-full bg-[#CCFF00] px-8 py-4 text-sm font-bold text-[#060709] shadow-[0_0_25px_rgba(204,255,0,0.35)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#d8ff33] focus:outline-none focus:ring-2 focus:ring-[#CCFF00] focus:ring-offset-2 focus:ring-offset-[#060709]"
-              >
-                Generate Bento
-              </button>
+              {completedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full border border-[#0E1015]/15 bg-white text-xs font-mono font-semibold text-[#474C59] hover:text-[#0E1015] hover:border-[#0E1015]/35 transition-colors focus-ring cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Reset</span>
+                </button>
+              )}
+            </div>
+            <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#474C59]">
+              Fields Completed ({progressPercent}%)
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-[#EAE8E0] overflow-hidden" aria-hidden="true">
+              <div
+                className="h-full bg-[#0044FF] transition-all duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
             </div>
           </div>
-          <div className=" pt-12">
-          <Footer />
-          </div>
-        </div>
-      </motion.main>
+        </header>
 
-      <GenerationSuccessModal isOpen={isSuccessModalOpen} onClose={handleCloseModal} profile={profile} />
-    </>
+        {/* Configuration Workbench */}
+        <section
+          aria-label="Profile Configuration Fields"
+          className="rounded-3xl border border-[#0E1015]/12 bg-white p-5 sm:p-8 shadow-[0_20px_50px_rgba(14,16,21,0.06)]"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {fields.map((field) => {
+              const isComplete = Boolean(completedFields[field.id]);
+              const error = fieldErrors[field.id as BuilderStepId];
+              const isGitHubField = field.id === 'githubUsername';
+              const inputId = `builder-input-${field.id}`;
+              const errorId = `builder-error-${field.id}`;
+
+              return (
+                <div key={field.id} className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor={inputId}
+                      className="text-sm font-bold text-[#0E1015] flex items-center gap-2"
+                    >
+                      <span className="font-mono text-[11px] text-[#0044FF]">
+                        0{field.stepNumber}
+                      </span>
+                      <span>{field.question}</span>
+                    </label>
+
+                    <span
+                      className={`inline-flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-bold ${
+                        isComplete
+                          ? 'border-[#059669]/40 bg-[#059669]/15 text-[#059669]'
+                          : 'border-[#0E1015]/15 bg-[#F4F3EE] text-[#545966]'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {isComplete ? '✓' : '·'}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-[#474C59]">{field.subtitle}</p>
+
+                  <div className="relative mt-1">
+                    {field.inputPrefix && (
+                      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-xs text-[#474C59]">
+                        {field.inputPrefix}
+                      </span>
+                    )}
+
+                    <input
+                      id={inputId}
+                      type={field.inputType === 'url' ? 'url' : 'text'}
+                      value={profile[field.id as keyof GitFrameProfile] as string}
+                      onChange={(e) => {
+                        void handleFieldChange(field.id, e.target.value);
+                      }}
+                      placeholder={field.placeholder}
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? errorId : undefined}
+                      className={`w-full min-h-[44px] rounded-xl border bg-[#F4F3EE] px-3.5 py-2.5 text-sm text-[#0E1015] placeholder:text-[#545966] transition-colors focus-ring ${
+                        field.inputPrefix ? 'pl-9' : ''
+                      } ${
+                        error
+                          ? 'border-[#E11D48] bg-rose-50/50'
+                          : 'border-[#0E1015]/15 hover:border-[#0E1015]/30 focus:bg-white focus:border-[#0044FF]'
+                      }`}
+                    />
+                  </div>
+
+                  {error && (
+                    <div
+                      id={errorId}
+                      role="alert"
+                      className="flex items-center gap-1.5 text-xs font-medium text-[#E11D48] mt-0.5"
+                    >
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{error}</span>
+                    </div>
+                  )}
+
+                  {isGitHubField && (
+                    <div className="mt-1">
+                      {profile.githubFetchStatus === 'loading' && (
+                        <div className="rounded-xl border border-[#0044FF]/25 bg-[#0044FF]/[0.06] px-3 py-2 text-[#0044FF]">
+                          <GitFrameLoader variant="compact" label="Fetching GitHub telemetry..." />
+                        </div>
+                      )}
+
+                      {profile.githubFetchStatus === 'success' && (
+                        <div className="flex items-center gap-2 rounded-xl border border-[#059669]/30 bg-[#059669]/10 px-3 py-2 text-[11px] font-mono text-[#059669] font-semibold">
+                          <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>
+                            Loaded {profile.githubMetrics?.publicRepos ?? 0} repos •{' '}
+                            {profile.githubMetrics?.totalStars ?? 0} stars
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {field.helpText && !error && profile.githubFetchStatus !== 'loading' && (
+                    <p className="text-[11px] text-[#474C59]">{field.helpText}</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Live Obsidian Studio Preview */}
+        <section
+          aria-label="Live Profile Preview"
+          className="rounded-3xl border border-[#0E1015]/15 bg-[#0E1015] p-3 sm:p-5 shadow-[0_28px_80px_rgba(14,16,21,0.18)]"
+        >
+          <PreviewCanvas profile={profile} />
+        </section>
+
+        {/* Primary Export Action */}
+        <div className="flex flex-col items-center gap-3 pt-2 pb-6">
+          <button
+            type="button"
+            onClick={handleGenerate}
+            className="inline-flex items-center justify-center gap-2.5 min-h-[54px] px-9 py-4 rounded-full bg-[#0044FF] text-white font-bold text-sm sm:text-base shadow-[0_14px_36px_rgba(0,68,255,0.3)] hover:bg-[#0036CC] hover:-translate-y-0.5 transition-all focus-ring cursor-pointer"
+          >
+            <Download className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
+            <span>Generate GitFrame</span>
+          </button>
+          <p className="font-mono text-[11px] text-[#474C59]">
+            EXPORTS GITFRAME-PROFILE.ZIP WITH PYTHON + ACTIONS WORKFLOW
+          </p>
+        </div>
+      </main>
+
+      <Footer onNavigate={onNavigate} />
+
+      <GenerationSuccessModal
+        isOpen={isSuccessModalOpen}
+        onClose={() => setIsSuccessModalOpen(false)}
+        profile={profile}
+      />
+    </div>
   );
 };

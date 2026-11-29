@@ -4,10 +4,12 @@ import type { GitHubContributionData } from '../../types/github';
 
 interface ProfileCardContributionGraphProps {
   contributions?: GitHubContributionData | null;
+  isLoading?: boolean;
 }
 
 export const ProfileCardContributionGraph: React.FC<ProfileCardContributionGraphProps> = ({
   contributions,
+  isLoading = false,
 }) => {
   const levels = [
     'bg-[#161B22]', // 0: empty
@@ -45,7 +47,11 @@ export const ProfileCardContributionGraph: React.FC<ProfileCardContributionGraph
               Contribution Graph
             </h3>
             <span className="text-[11px] text-[#8E95A5] font-mono mt-0.5 inline-block">
-              {hasRealData ? 'Last 12 months' : 'Contribution data unavailable'}
+              {isLoading
+                ? 'Syncing 12-month telemetry...'
+                : hasRealData
+                ? 'Last 12 months'
+                : 'Contribution data unavailable'}
             </span>
           </div>
         </div>
@@ -63,7 +69,12 @@ export const ProfileCardContributionGraph: React.FC<ProfileCardContributionGraph
         )}
       </div>
 
-      {hasRealData ? (
+      {isLoading ? (
+        <div
+          aria-label="Loading contribution heatmap"
+          className="h-[88px] w-full rounded-xl bg-white/[0.04] border border-white/5 skeleton-shimmer"
+        />
+      ) : hasRealData ? (
         <div className="flex items-start gap-2 overflow-x-auto pb-1">
           <div className="flex flex-col justify-between h-[84px] text-[9px] font-mono text-[#575E6E] pt-0.5 select-none shrink-0">
             <span>Mon</span>
