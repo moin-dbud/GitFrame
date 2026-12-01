@@ -4,6 +4,7 @@ import { GitFrameLoader } from './components/ui/GitFrameLoader';
 import { IntroLoader, INTRO_STORAGE_KEY } from './components/ui/IntroLoader';
 import { useLenis } from './hooks/useLenis';
 import type { AppRoute } from './components/Navbar';
+import { CookieConsent } from './components/CookieConsent';
 
 const Builder = lazy(() =>
   import('./pages/Builder').then((m) => ({ default: m.Builder }))
@@ -129,25 +130,34 @@ export function App() {
 
   if (currentRoute === 'builder') {
     return (
-      <Suspense fallback={<GitFrameLoader variant="fullscreen" label="Loading Builder..." />}>
-        <Builder onNavigateHome={() => navigate('home')} onNavigate={navigate} />
-      </Suspense>
+      <>
+        <Suspense fallback={<GitFrameLoader variant="fullscreen" label="Loading Builder..." />}>
+          <Builder onNavigateHome={() => navigate('home')} onNavigate={navigate} />
+        </Suspense>
+        <CookieConsent />
+      </>
     );
   }
 
   if (currentRoute === 'docs') {
     return (
-      <Suspense fallback={<GitFrameLoader variant="fullscreen" label="Loading Documentation..." />}>
-        <Docs onNavigate={navigate} />
-      </Suspense>
+      <>
+        <Suspense fallback={<GitFrameLoader variant="fullscreen" label="Loading Documentation..." />}>
+          <Docs onNavigate={navigate} />
+        </Suspense>
+        <CookieConsent />
+      </>
     );
   }
 
   if (currentRoute === 'not-found') {
     return (
-      <Suspense fallback={<GitFrameLoader variant="fullscreen" label="Resolving Route..." />}>
-        <NotFound onNavigate={navigate} />
-      </Suspense>
+      <>
+        <Suspense fallback={<GitFrameLoader variant="fullscreen" label="Resolving Route..." />}>
+          <NotFound onNavigate={navigate} />
+        </Suspense>
+        <CookieConsent />
+      </>
     );
   }
 
@@ -155,6 +165,7 @@ export function App() {
     <>
       {showIntro && <IntroLoader onComplete={handleIntroComplete} />}
       <Home onNavigate={navigate} introComplete={!showIntro} />
+      <CookieConsent />
     </>
   );
 }
