@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a focused improvement to GitFrame
+labels:
+  - enhancement
+body:
+  - type: textarea
+    attributes:
+      label: Desired outcome
+      description: What user problem should this solve?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed behavior
+      description: Describe the expected interaction and any existing feature it should preserve.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Alternatives considered

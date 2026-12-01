@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, Download, RotateCcw } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
@@ -82,6 +82,17 @@ export const Builder: React.FC<BuilderPageProps> = ({ onNavigate }) => {
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<BuilderStepId, string>>>({});
   const [profile, setProfile] = useState<GitFrameProfile>(INITIAL_PROFILE);
+  const githubLookupTimerRef = useRef<number | null>(null);
+  const githubRequestRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (githubLookupTimerRef.current !== null) {
+        window.clearTimeout(githubLookupTimerRef.current);
+      }
+      githubRequestRef.current?.abort();
+    };
+  }, []);
 
   const completedFields = useMemo(
     () =>
@@ -146,6 +157,12 @@ export const Builder: React.FC<BuilderPageProps> = ({ onNavigate }) => {
     }
 
     if (!value) {
+      if (githubLookupTimerRef.current !== null) {
+        window.clearTimeout(githubLookupTimerRef.current);
+        githubLookupTimerRef.current = null;
+      }
+      githubRequestRef.current?.abort();
+      githubRequestRef.current = null;
       setProfile((prev) => ({
         ...prev,
         githubUsername: '',
@@ -160,12 +177,35 @@ export const Builder: React.FC<BuilderPageProps> = ({ onNavigate }) => {
     setProfile((prev) => ({
       ...prev,
       githubUsername: value,
+      githubFetchStatus: 'idle',
+      githubFetchError: null,
+    }));
+
+    if (githubLookupTimerRef.current !== null) {
+      window.clearTimeout(githubLookupTimerRef.current);
+    }
+
+    githubLookupTimerRef.current = window.setTimeout(() => {
+      githubLookupTimerRef.current = null;
+      void fetchGithubMetrics(value);
+    }, 500);
+  };
+
+  const fetchGithubMetrics = async (value: string) => {
+    githubRequestRef.current?.abort();
+    const controller = new AbortController();
+    githubRequestRef.current = controller;
+
+    setProfile((prev) => ({
+      ...prev,
+      githubUsername: value,
       githubFetchStatus: 'loading',
       githubFetchError: null,
     }));
 
     try {
-      const metrics = await fetchGitHubMetrics(value);
+      const metrics = await fetchGitHubMetrics(value, controller.signal);
+      if (controller.signal.aborted) return;
       setProfile((prev) => ({
         ...prev,
         githubMetrics: metrics,
@@ -174,6 +214,7 @@ export const Builder: React.FC<BuilderPageProps> = ({ onNavigate }) => {
       }));
       setFieldErrors((prev) => ({ ...prev, githubUsername: undefined }));
     } catch (error: unknown) {
+      if (controller.signal.aborted) return;
       const message =
         error instanceof Error ? error.message : 'Could not fetch GitHub profile data.';
       setProfile((prev) => ({
@@ -182,6 +223,10 @@ export const Builder: React.FC<BuilderPageProps> = ({ onNavigate }) => {
         githubFetchError: message,
       }));
       setFieldErrors((prev) => ({ ...prev, githubUsername: message }));
+    } finally {
+      if (githubRequestRef.current === controller) {
+        githubRequestRef.current = null;
+      }
     }
   };
 
@@ -362,6 +407,15 @@ export const Builder: React.FC<BuilderPageProps> = ({ onNavigate }) => {
                             {profile.githubMetrics?.totalStars ?? 0} stars
                           </span>
                         </div>
+                      )}
+                      {profile.githubFetchStatus === 'error' && profile.githubUsername && (
+                        <button
+                          type="button"
+                          onClick={() => void fetchGithubMetrics(profile.githubUsername)}
+                          className="mt-2 min-h-[38px] px-3.5 rounded-full border border-[#E11D48]/30 bg-[#E11D48]/[0.06] text-xs font-semibold text-[#E11D48] hover:bg-[#E11D48]/10 transition-colors focus-ring cursor-pointer"
+                        >
+                          Retry GitHub lookup
+                        </button>
                       )}
                     </div>
                   )}

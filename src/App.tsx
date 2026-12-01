@@ -51,6 +51,48 @@ export function App() {
 
   const lenisRef = useLenis();
 
+  useEffect(() => {
+    const metadata: Record<AppRoute, { title: string; description: string; canonical: string }> = {
+      home: {
+        title: 'GitFrame — Self-Hosted GitHub Profile SVG Studio',
+        description: 'Design, preview, and export a self-hosted GitHub profile SVG with live telemetry and GitHub Actions.',
+        canonical: 'https://git-frame.vercel.app/',
+      },
+      builder: {
+        title: 'GitFrame Builder — Configure Your GitHub Profile SVG',
+        description: 'Configure profile details, preview live GitHub metrics, and export a GitFrame profile archive.',
+        canonical: 'https://git-frame.vercel.app/builder',
+      },
+      docs: {
+        title: 'GitFrame Documentation — Deploy Your README SVG',
+        description: 'Set up GitFrame in a GitHub profile repository with Python scripts and GitHub Actions.',
+        canonical: 'https://git-frame.vercel.app/docs',
+      },
+      'not-found': {
+        title: 'Page Not Found — GitFrame',
+        description: 'The requested GitFrame page could not be found.',
+        canonical: 'https://git-frame.vercel.app/',
+      },
+    };
+
+    const page = metadata[currentRoute];
+    document.title = page.title;
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    description?.setAttribute('content', page.description);
+    document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.setAttribute('content', page.title);
+    document.querySelector<HTMLMetaElement>('meta[property="og:description"]')?.setAttribute('content', page.description);
+    document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.setAttribute('content', page.canonical);
+    document.querySelector<HTMLMetaElement>('meta[name="twitter:title"]')?.setAttribute('content', page.title);
+    document.querySelector<HTMLMetaElement>('meta[name="twitter:description"]')?.setAttribute('content', page.description);
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', page.canonical);
+  }, [currentRoute]);
+
   const handleIntroComplete = useCallback(() => {
     setShowIntro(false);
   }, []);

@@ -169,7 +169,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({ onNavigate }) => {
           </div>
 
           <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/50">
-            OPEN SOURCE // MIT // CLIENT-SIDE EXPORT
+            OPEN SOURCE // CLIENT-SIDE EXPORT
           </div>
         </div>
       </div>

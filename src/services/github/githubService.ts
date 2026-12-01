@@ -30,7 +30,10 @@ function normalizeGithubUsername(rawUsername: string): string {
     .trim();
 }
 
-export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMetrics> {
+export async function fetchGitHubMetrics(
+  rawUsername: string,
+  signal?: AbortSignal
+): Promise<GitHubMetrics> {
   const username = normalizeGithubUsername(rawUsername);
   if (!username) {
     throw new Error('Please enter a valid GitHub username.');
@@ -40,6 +43,7 @@ export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMet
     headers: {
       Accept: 'application/vnd.github+json',
     },
+    signal,
   });
 
   if (!userRes.ok) {
@@ -62,6 +66,7 @@ export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMet
       `https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=100&sort=pushed`,
       {
         headers: { Accept: 'application/vnd.github+json' },
+        signal,
       }
     );
 
@@ -82,6 +87,7 @@ export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMet
       `https://api.github.com/search/issues?q=author:${encodeURIComponent(username)}+type:pr+is:merged&per_page=1`,
       {
         headers: { Accept: 'application/vnd.github+json' },
+        signal,
       }
     );
 
@@ -101,6 +107,7 @@ export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMet
         headers: {
           Accept: 'application/vnd.github.cloak-preview+json',
         },
+        signal,
       }
     );
 
@@ -120,7 +127,8 @@ export async function fetchGitHubMetrics(rawUsername: string): Promise<GitHubMet
 
   try {
     const contribRes = await fetch(
-      `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`
+      `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`,
+      { signal }
     );
 
     if (contribRes.ok) {

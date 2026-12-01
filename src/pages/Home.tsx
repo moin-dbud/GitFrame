@@ -7,6 +7,7 @@ const DiagnosticContrast = lazy(() => import('../components/DiagnosticContrast')
 const PipelineInspector = lazy(() => import('../components/PipelineInspector').then((m) => ({ default: m.PipelineInspector })));
 const FrameAnatomy = lazy(() => import('../components/FrameAnatomy').then((m) => ({ default: m.FrameAnatomy })));
 const EditorialSection = lazy(() => import('../components/EditorialSection').then((m) => ({ default: m.EditorialSection })));
+const FAQ = lazy(() => import('../components/FAQ').then((m) => ({ default: m.FAQ })));
 const FinalCTA = lazy(() => import('../components/FinalCTA').then((m) => ({ default: m.FinalCTA })));
 
 const DeferredSection: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -53,6 +54,7 @@ export const Home: React.FC<HomeProps> = ({ onNavigate, introComplete = true }) 
         <DeferredSection><PipelineInspector /></DeferredSection>
         <DeferredSection><FrameAnatomy /></DeferredSection>
         <DeferredSection><EditorialSection /></DeferredSection>
+        <DeferredSection><FAQ /></DeferredSection>
         <DeferredSection><FinalCTA onNavigate={onNavigate} /></DeferredSection>
       </main>
 

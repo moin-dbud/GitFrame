@@ -45,6 +45,7 @@ const README_MARKERS = `<!--BENTO:START-->
 
 function CodeBlock({ title, code }: { title: string; code: string }) {
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
 
   const handleCopy = async () => {
     try {
@@ -52,7 +53,8 @@ function CodeBlock({ title, code }: { title: string; code: string }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard API unavailable
+      setCopyError(true);
+      setTimeout(() => setCopyError(false), 2500);
     }
   };
 
@@ -79,6 +81,11 @@ function CodeBlock({ title, code }: { title: string; code: string }) {
           )}
         </button>
       </div>
+      {copyError && (
+        <p role="alert" className="px-4 py-2 border-t border-white/10 text-xs text-rose-300">
+          Could not access the clipboard. Select and copy the code manually.
+        </p>
+      )}
       <pre className="p-4 sm:p-5 overflow-x-auto thin-scrollbar font-mono text-xs sm:text-[13px] leading-relaxed text-[#E2E8F0]">
         <code>{code}</code>
       </pre>

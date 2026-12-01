@@ -22,6 +22,7 @@ export const GenerationSuccessModal: React.FC<GenerationSuccessModalProps> = ({
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const modalRef = useRef<HTMLDivElement | null>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -40,6 +41,23 @@ export const GenerationSuccessModal: React.FC<GenerationSuccessModalProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
         onClose();
+      }
+      if (e.key === 'Tab' && isOpen && modalRef.current) {
+        const focusable = Array.from(
+          modalRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -91,6 +109,7 @@ export const GenerationSuccessModal: React.FC<GenerationSuccessModalProps> = ({
           <CelebrationAnimation />
 
           <motion.div
+            ref={modalRef}
             initial={{
               opacity: 0,
               scale: shouldReduceMotion ? 1 : 0.96,
@@ -160,6 +179,7 @@ export const GenerationSuccessModal: React.FC<GenerationSuccessModalProps> = ({
                 type="button"
                 onClick={handleDownload}
                 disabled={isDownloading}
+                aria-busy={isDownloading}
                 className="w-full min-h-[52px] py-3.5 px-6 rounded-full bg-[#0044FF] text-white font-bold text-sm sm:text-base shadow-[0_14px_34px_rgba(0,68,255,0.3)] hover:bg-[#0036CC] hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2.5 focus-ring disabled:opacity-60 disabled:pointer-events-none cursor-pointer"
               >
                 {isDownloading ? (

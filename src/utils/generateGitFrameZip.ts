@@ -88,7 +88,21 @@ export function buildGitFrameConfig(profile: GitFrameProfile): Record<string, un
     throw new Error(`Please complete the required information: ${missingFields.join(', ')}`);
   }
 
-  const websiteUrl = normalizeWebsiteUrl(profile.websiteUrl);
+  let websiteUrl: string;
+  try {
+    websiteUrl = normalizeWebsiteUrl(profile.websiteUrl);
+  } catch {
+    throw new Error('Please enter a valid website URL.');
+  }
+
+  try {
+    const imageUrl = new URL(normalizeTrimmed(profile.imageUrl));
+    if (!/^https?:$/.test(imageUrl.protocol)) {
+      throw new Error('Invalid image protocol');
+    }
+  } catch {
+    throw new Error('Please enter a valid public image URL.');
+  }
   const twitterHandle = normalizeSocialHandle(profile.twitterUsername, 'twitter');
   const linkedinHandle = normalizeSocialHandle(profile.linkedinUsername, 'linkedin');
 
