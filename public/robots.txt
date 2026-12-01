@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://gitframe.dev/sitemap.xml
+Sitemap: https://git-frame.vercel.app/sitemap.xml
