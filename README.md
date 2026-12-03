@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./public/gitframe.png" alt="GitFrame Logo" width="72" height="72" />
+  <img src="[./public/gitframe.png](https://git-frame.vercel.app/gitframe-32.webp)" alt="GitFrame Logo" width="72" height="72" />
   <h1>GitFrame</h1>
   <p><strong>Self-hosted GitHub profile SVG studio.</strong></p>
   <p>Configure in the browser. Export a Python + GitHub Actions bundle. Own your profile card.</p>
